@@ -119,3 +119,18 @@ def test_my_csv():
         name = ANOMALY_NAMES_EN.get(e["type"], e["type"])
         print(f"  {e['start']:%Y-%m-%d %H:%M}  {e['duration_h']:3d} h  {name:38s} "
               f"actual {e['actual_kwh']:7.0f} kWh, expected {e['expected_kwh']:7.0f} kWh")
+
+    # GitHub Actions: results table on the run's main Summary page
+    summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_file:
+        lines = [f"## Anomaly test: `{my_csv.name}`", "",
+                 f"**{len(hourly)} hours** checked, **{len(events)} anomalies** found.", ""]
+        if events:
+            lines += ["| Start | Hours | Type | Actual kWh | Expected kWh |",
+                      "|---|---:|---|---:|---:|"]
+            for e in events:
+                name = ANOMALY_NAMES_EN.get(e["type"], e["type"])
+                lines.append(f"| {e['start']:%Y-%m-%d %H:%M} | {e['duration_h']} | {name} | "
+                             f"{e['actual_kwh']:.0f} | {e['expected_kwh']:.0f} |")
+        with open(summary_file, "a", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
