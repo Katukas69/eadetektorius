@@ -1,0 +1,2 @@
+ai_detector - nustato ar yra anomalija ar ne (yes or no)
+type_classifier - klasifikuoja anomalijas (į 6 tipus)

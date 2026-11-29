@@ -1,0 +1,4 @@
+consumption - failas su kuriuo buvo treniruojamas kodas (visi duomenys)
+anomaly_events - išrašytos įvykusios anomalijos ir kiek laiko jos truko.
+demo_upload - dokumentas su nauja informaciją skirta testavimui (
+events_2025 - testavo modeli po patobulinimu

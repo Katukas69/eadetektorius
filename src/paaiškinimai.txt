@@ -1,0 +1,4 @@
+generate_data - sugeneravo pagrindinį excel failą "consuption" su visa reikalinga data kodo treniravimui
+train_evaluate - buvo parinktas modelis, kurį testavo ir koregavo iki kol bus pasiektas patenkinamas anomalijų suradimo tikslumas. (pasirinko GBM (gradient boosting model)).
+make_figures - sukūrė lenteles iš turimų duomenų
+stream_monitor - 

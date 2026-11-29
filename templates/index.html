@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektros vartojimo anomalijų detektorius</title>
+<style>
+  :root { --ink:#0b0b0b; --ink2:#52514e; --line:#e1e0d9; --bg:#f6f5f1; --card:#fff; --blue:#2a78d6;
+          --crit:#d03b3b; --warn:#fab219; --navy:#14325c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--navy); color:#fff; padding:14px 28px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; font-weight:650; }
+  header .sub { color:#b7d3f6; font-size:13px; }
+  main { max-width:1180px; margin:0 auto; padding:20px 24px 40px; }
+  form.bar { display:flex; flex-wrap:wrap; gap:12px; align-items:end; background:var(--card); border:1px solid var(--line);
+             border-radius:10px; padding:12px 16px; }
+  label { font-size:12px; color:var(--ink2); display:flex; flex-direction:column; gap:4px; }
+  input, select { font:inherit; padding:6px 8px; border:1px solid #c3c2b7; border-radius:6px; }
+  button { font:inherit; background:var(--blue); color:#fff; border:0; border-radius:6px; padding:7px 14px; cursor:pointer; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:16px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .kpi .v { font-size:26px; font-weight:650; }
+  .kpi .l { font-size:12px; color:var(--ink2); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  img.chart { width:100%; height:auto; }
+  .ev { border-left:4px solid var(--line); padding:8px 12px; margin:10px 0; }
+  .ev.aukštas { border-color:var(--crit); } .ev.vidutinis { border-color:var(--warn); } .ev.žemas { border-color:#86b6ef; }
+  .ev .h { font-weight:600; font-size:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:99px; background:#eef2f8; color:var(--ink2); font-weight:500; }
+  .pill.aukštas { background:#fbe5e5; color:#8f2020; } .pill.vidutinis { background:#fff1cf; color:#6b4a00; }
+  .ev p { margin:6px 0 0; font-size:13px; color:#262624; line-height:1.45; }
+  .note { font-size:12px; color:var(--ink2); }
+  .row { display:flex; gap:16px; } .row > * { flex:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ Elektros energijos vartojimo anomalijų detektorius</h1>
+  <span class="sub">AI stebėsena · {{ 'demonstraciniai 2025 m. duomenys' if is_demo else 'įkelti duomenys' }}</span>
+</header>
+<main>
+  <div class="row">
+    <form class="bar" method="get" action="/">
+      <input type="hidden" name="sid" value="{{ sid }}">
+      <label>Laikotarpio pradžia
+        <input type="date" name="start" value="{{ start }}" min="{{ min_date }}" max="{{ max_date }}"></label>
+      <label>Trukmė
+        <select name="days">
+          {% for d in [1,7,14,31,92] %}<option value="{{d}}" {{ 'selected' if d==days }}>{{d}} d.</option>{% endfor %}
+        </select></label>
+      <button type="submit">Analizuoti</button>
+    </form>
+    <form class="bar" method="post" action="/upload" enctype="multipart/form-data">
+      <label>Savo duomenys (CSV: timestamp, kwh, temp_c)
+        <input type="file" name="file" accept=".csv"></label>
+      <button type="submit">Įkelti ir analizuoti</button>
+    </form>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">{{ '%.0f'|format(kpi.kwh) }} kWh</div><div class="l">Suvartota (tikėtasi {{ '%.0f'|format(kpi.expected) }} kWh)</div></div>
+    <div class="kpi"><div class="v">{{ kpi.n_events }}</div><div class="l">Aptiktos anomalijos</div></div>
+    <div class="kpi"><div class="v">{{ kpi.high }}</div><div class="l">Aukšto rimtumo</div></div>
+    <div class="kpi"><div class="v">{{ '%.2f'|format(kpi.cost)|replace('.', ',') }} €</div><div class="l">Įvertinti papildomi kaštai</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Faktinis ir AI prognozuotas (tikėtinas) vartojimas</h2>
+    <img class="chart" src="/chart.png?start={{ start }}&days={{ days }}&sid={{ sid }}" alt="Vartojimo grafikas">
+  </div>
+
+  <div class="card">
+    <h2>AI pranešimai apie anomalijas ({{ events|length }})</h2>
+    {% if not events %}<p class="note">Šiuo laikotarpiu anomalijų neaptikta.</p>{% endif %}
+    {% for e in events|reverse %}
+      <div class="ev {{ e.severity }}">
+        <div class="h">{{ e.type_name }}
+          <span class="pill {{ e.severity }}">rimtumas: {{ e.severity }}</span>
+          <span class="pill">{{ e.start.strftime('%Y-%m-%d %H:%M') }} · {{ e.duration_h }} val.</span>
+          <span class="pill">tikimybė {{ '%.0f'|format(100*e.type_proba) }} %</span>
+        </div>
+        <p>{{ e.message }}</p>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="note">Sistema yra informacinė: ji tik praneša ir rekomenduoja, bet neišjungia ir nevaldo jokios įrangos.
+     Įkelti duomenys laikomi tik serverio atmintyje ir niekur neišsaugomi.</p>
+</main>
+</body>
+</html>
