@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       test_csv:
-        description: "CSV file in data/ to test (e.g. testas_ziema_2025-11_12.csv). Leave empty to skip."
+        description: "CSV file in data/ to test (e.g. model test file.csv). Leave empty to skip."
         required: false
         default: ""
 
@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
