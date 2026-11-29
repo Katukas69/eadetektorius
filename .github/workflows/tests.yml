@@ -1,0 +1,38 @@
+# Automatiniai testai GitHub serveryje.
+# Paleidžiami po kiekvieno "push" ir rankiniu būdu (Actions -> Tests -> Run workflow),
+# kur galima nurodyti testuojamą CSV failą iš data/ aplanko.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      test_csv:
+        description: "CSV file in data/ to test (e.g. testas_ziema_2025-11_12.csv). Leave empty to skip."
+        required: false
+        default: ""
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Train models (same scikit-learn version as the tests -> no warnings)
+        run: python src/train_evaluate.py
+
+      - name: Run tests
+        env:
+          TEST_CSV: ${{ github.event.inputs.test_csv }}
+        run: python -m pytest -q tests -s -rs
